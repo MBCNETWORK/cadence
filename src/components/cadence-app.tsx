@@ -324,7 +324,7 @@ function WriteView({
         </Word>
         .
       </h2>
-      <p className="mt-3 text-pretty text-sm leading-snug text-mute">Tap a blue word. {song.keyMood}</p>
+      <p className="mt-3 text-pretty text-sm leading-snug text-mute">Tap a word. {song.keyMood}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
@@ -389,35 +389,6 @@ function WriteView({
           This feeling usually sits in {pretty(suggested.name)}
         </button>
       ) : null}
-
-      <div className="mt-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-mute">Scale</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {SCALES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onScale(item.id)}
-              className={`h-11 rounded-full px-4 text-sm font-semibold ${scaleId === item.id ? "bg-ink text-paper" : "bg-card text-ink shadow-lift"}`}
-            >
-              {item.short}
-            </button>
-          ))}
-        </div>
-        {scaleId !== leadId ? (
-          <button type="button" onClick={() => onScale(leadId)} className="mt-2 text-left text-sm font-semibold text-accent">
-            Usual lead for {genreById(genreId).phrase} · {leadName}
-          </button>
-        ) : null}
-      </div>
-
-      <div ref={boardRef}>
-        <Fretboard
-          root={keyById(keyId).pc}
-          flats={keyById(keyId).flats}
-          intervals={scaleById(scaleId).intervals}
-        />
-      </div>
 
       <section className="mt-5 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">
@@ -487,6 +458,33 @@ function WriteView({
           </article>
         ))}
       </div>
+
+      <section className="mt-8" ref={boardRef}>
+        <h3 className="text-xs font-black uppercase tracking-wide">Solo</h3>
+        <p className="mt-1 text-sm text-mute">Pick a scale. The neck and the notes follow.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SCALES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onScale(item.id)}
+              className={`h-11 rounded-full px-4 text-sm font-semibold ${scaleId === item.id ? "bg-ink text-paper" : "bg-card text-ink shadow-lift"}`}
+            >
+              {item.short}
+            </button>
+          ))}
+        </div>
+        {scaleId !== leadId ? (
+          <button type="button" onClick={() => onScale(leadId)} className="mt-2 text-left text-sm font-semibold">
+            Usual lead for {genreById(genreId).phrase} · {leadName}
+          </button>
+        ) : null}
+        <Fretboard
+          root={keyById(keyId).pc}
+          flats={keyById(keyId).flats}
+          intervals={scaleById(scaleId).intervals}
+        />
+      </section>
 
       <section className="mt-3 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">How this scale feels</p>
@@ -590,31 +588,76 @@ const NECK = [
 
 function Fretboard({ root, flats, intervals }: { root: number; flats: boolean; intervals: number[] }) {
   const tones = new Set(intervals.map((step) => (root + step) % 12));
-  const frets = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const scroller = useRef<HTMLDivElement>(null);
+  const [fret, setFret] = useState(0);
+  const frets = Array.from({ length: 25 }, (_, index) => index);
+  const marks = new Set([3, 5, 7, 9, 15, 17, 19, 21]);
+
+  function cellWidth() {
+    return scroller.current?.querySelector<HTMLElement>("[data-fret='1']")?.offsetWidth ?? 32;
+  }
+
+  function go(next: number) {
+    const clamped = Math.max(0, Math.min(24, next));
+    setFret(clamped);
+    scroller.current?.scrollTo({ left: clamped * cellWidth() });
+  }
+
   return (
     <div className="mt-4">
-      <p className="text-xs font-black uppercase tracking-wide">Where to play</p>
-      <p className="mt-1 text-sm">Black dot is the root. Neck runs to the 12th fret.</p>
-      <div className="scroll-x mt-3 rounded-card bg-card p-3 shadow-lift">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-xs font-black uppercase tracking-wide">Where to play</p>
+        <p className="text-sm font-black tabular-nums">Fret {fret}</p>
+      </div>
+      <p className="mt-1 text-sm">Black dot is the root. Slide out to fret 24.</p>
+      <input
+        type="range"
+        min={0}
+        max={24}
+        value={fret}
+        aria-label="Fret position"
+        onChange={(event) => go(Number(event.target.value))}
+        className="mt-3 h-11 w-full accent-ink"
+      />
+      <div
+        ref={scroller}
+        className="scroll-x mt-3 rounded-card bg-card p-3 shadow-lift"
+        onScroll={(event) => setFret(Math.round(event.currentTarget.scrollLeft / cellWidth()))}
+      >
         <div className="w-max">
           <div className="flex">
             <div className="w-8" />
-            {frets.map((fret) => (
-              <div key={fret} className="w-8 text-center text-xs font-black text-mute">
-                {fret === 0 ? "" : fret}
+            {frets.map((mark) => (
+              <div key={mark} data-fret={mark} className="w-8 text-center text-xs font-black text-mute">
+                {mark === 0 ? "" : mark}
+              </div>
+            ))}
+          </div>
+          <div className="flex">
+            <div className="w-8" />
+            {frets.map((mark) => (
+              <div key={mark} className="flex h-3 w-8 items-center justify-center gap-0.5">
+                {mark === 12 || mark === 24 ? (
+                  <>
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                  </>
+                ) : marks.has(mark) ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+                ) : null}
               </div>
             ))}
           </div>
           {NECK.map((string, row) => (
             <div key={row} className="flex">
               <div className="flex h-8 w-8 items-center text-xs font-black">{string.name}</div>
-              {frets.map((fret) => {
-                const pc = (string.pc + fret) % 12;
+              {frets.map((mark) => {
+                const pc = (string.pc + mark) % 12;
                 const on = tones.has(pc);
                 return (
                   <div
-                    key={fret}
-                    className={`relative flex h-8 w-8 items-center justify-center border-r border-line ${fret === 0 ? "border-l-4" : ""}`}
+                    key={mark}
+                    className={`relative flex h-8 w-8 items-center justify-center border-r border-line ${mark === 0 ? "border-l-4" : ""}`}
                   >
                     <span className="absolute inset-x-0 top-1/2 h-px bg-track" />
                     {on ? (
