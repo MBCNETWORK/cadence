@@ -33,44 +33,15 @@ export function CadenceApp() {
   const playRef = useRef<PlayHandle | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("cadence-v1");
-      if (raw) {
-        const saved = JSON.parse(raw) as {
-          emotionId?: string;
-          genreId?: string;
-          keyId?: string;
-          scaleId?: string;
-          seed?: number;
-          keyTouched?: boolean;
-          scaleTouched?: boolean;
-          started?: boolean;
-        };
-        if (saved.started) {
-        if (saved.emotionId && EMOTIONS.some((item) => item.id === saved.emotionId)) setEmotionId(saved.emotionId);
-        if (saved.genreId && GENRES.some((item) => item.id === saved.genreId)) setGenreId(saved.genreId);
-        if (saved.keyId && CIRCLE.some((item) => item.major === saved.keyId || item.minor === saved.keyId)) {
-          setKeyId(saved.keyId);
-        }
-        if (saved.keyTouched) setKeyTouched(true);
-        if (saved.scaleId && SCALES.some((item) => item.id === saved.scaleId)) {
-          setScaleId(saved.scaleId);
-        }
-        if (saved.scaleTouched) setScaleTouched(true);
-        if (typeof saved.seed === "number" && saved.seed > 0) setSeed(saved.seed);
-        }
-      }
-    } catch {
-      /* keep defaults */
-    }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
+    if (!emotionId || !genreId || !keyId) return;
     localStorage.setItem(
       "cadence-v1",
-      JSON.stringify({ emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched, started: Boolean(emotionId && genreId && keyId) }),
+      JSON.stringify({ emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched, started: true }),
     );
   }, [hydrated, emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched]);
 
