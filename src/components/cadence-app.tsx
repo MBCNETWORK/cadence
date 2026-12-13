@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { EMOTIONS, GENRES, emotionById, genreById } from "@/lib/catalog";
 import { formatClock, generate, usualLead, type Song } from "@/lib/generate";
 import { playChart, type PlayHandle } from "@/lib/sound";
-import { CIRCLE, SCALES, keyById, pretty } from "@/lib/theory";
+import { CIRCLE, SCALES, keyById, pretty, scaleById, spell } from "@/lib/theory";
 import { TunerView } from "@/components/tuner-view";
 import { WheelView } from "@/components/wheel-view";
 
@@ -19,9 +19,9 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function CadenceApp() {
   const [tab, setTab] = useState<Tab>("write");
-  const [emotionId, setEmotionId] = useState("joy");
-  const [genreId, setGenreId] = useState("rock");
-  const [keyId, setKeyId] = useState("D");
+  const [emotionId, setEmotionId] = useState<string | null>(null);
+  const [genreId, setGenreId] = useState<string | null>(null);
+  const [keyId, setKeyId] = useState<string | null>(null);
   const [scaleId, setScaleId] = useState("major");
   const [keyTouched, setKeyTouched] = useState(false);
   const [scaleTouched, setScaleTouched] = useState(false);
@@ -44,7 +44,9 @@ export function CadenceApp() {
           seed?: number;
           keyTouched?: boolean;
           scaleTouched?: boolean;
+          started?: boolean;
         };
+        if (saved.started) {
         if (saved.emotionId && EMOTIONS.some((item) => item.id === saved.emotionId)) setEmotionId(saved.emotionId);
         if (saved.genreId && GENRES.some((item) => item.id === saved.genreId)) setGenreId(saved.genreId);
         if (saved.keyId && CIRCLE.some((item) => item.major === saved.keyId || item.minor === saved.keyId)) {
@@ -56,6 +58,7 @@ export function CadenceApp() {
         }
         if (saved.scaleTouched) setScaleTouched(true);
         if (typeof saved.seed === "number" && saved.seed > 0) setSeed(saved.seed);
+        }
       }
     } catch {
       /* keep defaults */
@@ -67,13 +70,17 @@ export function CadenceApp() {
     if (!hydrated) return;
     localStorage.setItem(
       "cadence-v1",
-      JSON.stringify({ emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched }),
+      JSON.stringify({ emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched, started: Boolean(emotionId && genreId && keyId) }),
     );
   }, [hydrated, emotionId, genreId, keyId, scaleId, seed, keyTouched, scaleTouched]);
 
+  const ready = Boolean(emotionId && genreId && keyId);
   const song = useMemo(
-    () => generate({ emotionId, genreId, keyId, scaleId, seed }),
-    [emotionId, genreId, keyId, scaleId, seed],
+    () =>
+      ready
+        ? generate({ emotionId: emotionId as string, genreId: genreId as string, keyId: keyId as string, scaleId, seed })
+        : null,
+    [ready, emotionId, genreId, keyId, scaleId, seed],
   );
 
   useEffect(() => {
@@ -85,15 +92,14 @@ export function CadenceApp() {
 
   useEffect(() => () => playRef.current?.stop(), []);
 
-  const emotion = emotionById(emotionId);
-  const genre = genreById(genreId);
-  const key = keyById(keyId);
-  const lead = usualLead(genreId);
+  const emotion = emotionId ? emotionById(emotionId) : null;
+  const genre = genreId ? genreById(genreId) : null;
+  const key = keyId ? keyById(keyId) : null;
+  const lead = genreId ? usualLead(genreId) : null;
 
   function chooseEmotion(id: string) {
     const next = emotionById(id);
     setEmotionId(id);
-    if (!keyTouched) setKeyId(next.key);
     if (!scaleTouched) setScaleId(next.mode === "major" ? "major" : "minor");
     setPicker(null);
   }
@@ -123,6 +129,7 @@ export function CadenceApp() {
       return;
     }
     stop();
+    if (!song) return;
     const source = target === "all" ? song.sections : [song.sections[target]];
     setHearing(target);
     setActive(target === "all" ? 0 : target);
@@ -149,8 +156,8 @@ export function CadenceApp() {
     <div className="safe-top mx-auto min-h-dvh w-full max-w-3xl px-4 pb-12">
       <header className="pt-5">
         <p className="text-sm font-semibold tracking-tight text-mute">Cadence</p>
-        <h1 className="mt-1 text-4xl font-semibold tracking-tight">{title}</h1>
-        <div className="mt-4 grid grid-cols-3 rounded-control bg-fill p-1" role="tablist" aria-label="Sections">
+        <h1 className="mt-1 text-4xl font-black tracking-tight">{title}</h1>
+        <div className="mt-4 grid grid-cols-3 rounded-control bg-card p-1" role="tablist" aria-label="Sections">
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -158,7 +165,7 @@ export function CadenceApp() {
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`h-9 rounded-lg text-sm font-semibold ${tab === item.id ? "bg-card text-ink shadow-lift" : "text-mute"}`}
+              className={`h-11 rounded-lg text-sm font-black ${tab === item.id ? "bg-ink text-paper" : "text-ink"}`}
             >
               {item.label}
             </button>
@@ -167,7 +174,7 @@ export function CadenceApp() {
       </header>
 
       <main className="mt-6">
-        {tab === "write" ? (
+        {tab === "write" && song && emotion && genre && key && lead ? (
           <WriteView
             song={song}
             emotionPhrase={emotion.phrase}
@@ -175,9 +182,9 @@ export function CadenceApp() {
             keyName={pretty(key.name)}
             picker={picker}
             setPicker={setPicker}
-            emotionId={emotionId}
-            genreId={genreId}
-            keyId={keyId}
+            emotionId={emotion.id}
+            genreId={genre.id}
+            keyId={key.id}
             scaleId={scaleId}
             suggestedKey={emotion.key}
             leadId={lead.id}
@@ -195,7 +202,23 @@ export function CadenceApp() {
             onHear={hear}
           />
         ) : null}
-        {tab === "circle" ? <WheelView keyId={keyId} onPick={chooseKey} /> : null}
+        {tab === "write" && !song ? (
+          <StartView
+            picker={picker}
+            setPicker={setPicker}
+            emotionId={emotionId}
+            genreId={genreId}
+            keyId={keyId}
+            suggestedKey={emotion?.key ?? null}
+            onEmotion={chooseEmotion}
+            onGenre={(id) => {
+              setGenreId(id);
+              setPicker(null);
+            }}
+            onKey={chooseKey}
+          />
+        ) : null}
+        {tab === "circle" ? <WheelView keyId={keyId ?? "C"} onPick={chooseKey} /> : null}
         {tab === "tune" ? <TunerView /> : null}
       </main>
     </div>
@@ -273,7 +296,16 @@ function WriteView({
 }) {
   const emotion = emotionById(emotionId);
   const suggested = keyById(suggestedKey);
-  const [mapOpen, setMapOpen] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const skipBoardScroll = useRef(true);
+
+  useEffect(() => {
+    if (skipBoardScroll.current) {
+      skipBoardScroll.current = false;
+      return;
+    }
+    boardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [scaleId]);
 
   return (
     <div>
@@ -379,6 +411,14 @@ function WriteView({
         ) : null}
       </div>
 
+      <div ref={boardRef}>
+        <Fretboard
+          root={keyById(keyId).pc}
+          flats={keyById(keyId).flats}
+          intervals={scaleById(scaleId).intervals}
+        />
+      </div>
+
       <section className="mt-5 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">
           {song.variantName} · {formatClock(song.seconds)} · {song.bpm} bpm
@@ -448,18 +488,6 @@ function WriteView({
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={() => setMapOpen((open) => !open)}
-        aria-expanded={mapOpen}
-        className="mt-3 flex h-12 w-full items-center justify-between rounded-card bg-card px-4 text-sm font-semibold shadow-lift"
-      >
-        How the notes feel
-        <span className="text-mute">{mapOpen ? "Hide" : "Show"}</span>
-      </button>
-
-      {mapOpen ? (
-        <>
       <section className="mt-3 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">How this scale feels</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -513,8 +541,6 @@ function WriteView({
         </ul>
         <p className="mt-3 text-sm leading-snug text-mute">Over the V, solo in {pretty(song.dominant)}, then come home.</p>
       </section>
-        </>
-      ) : null}
     </div>
   );
 }
@@ -549,6 +575,162 @@ function KeyGrid({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const NECK = [
+  { name: "e", pc: 4 },
+  { name: "B", pc: 11 },
+  { name: "G", pc: 7 },
+  { name: "D", pc: 2 },
+  { name: "A", pc: 9 },
+  { name: "E", pc: 4 },
+];
+
+function Fretboard({ root, flats, intervals }: { root: number; flats: boolean; intervals: number[] }) {
+  const tones = new Set(intervals.map((step) => (root + step) % 12));
+  const frets = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  return (
+    <div className="mt-4">
+      <p className="text-xs font-black uppercase tracking-wide">Where to play</p>
+      <p className="mt-1 text-sm">Black dot is the root. Neck runs to the 12th fret.</p>
+      <div className="scroll-x mt-3 rounded-card bg-card p-3 shadow-lift">
+        <div className="w-max">
+          <div className="flex">
+            <div className="w-8" />
+            {frets.map((fret) => (
+              <div key={fret} className="w-8 text-center text-xs font-black text-mute">
+                {fret === 0 ? "" : fret}
+              </div>
+            ))}
+          </div>
+          {NECK.map((string, row) => (
+            <div key={row} className="flex">
+              <div className="flex h-8 w-8 items-center text-xs font-black">{string.name}</div>
+              {frets.map((fret) => {
+                const pc = (string.pc + fret) % 12;
+                const on = tones.has(pc);
+                return (
+                  <div
+                    key={fret}
+                    className={`relative flex h-8 w-8 items-center justify-center border-r border-line ${fret === 0 ? "border-l-4" : ""}`}
+                  >
+                    <span className="absolute inset-x-0 top-1/2 h-px bg-track" />
+                    {on ? (
+                      <span
+                        className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs font-black ${pc === root ? "bg-ink text-paper" : "bg-fill text-ink"}`}
+                      >
+                        {pretty(spell(pc, flats))}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StartView({
+  picker,
+  setPicker,
+  emotionId,
+  genreId,
+  keyId,
+  suggestedKey,
+  onEmotion,
+  onGenre,
+  onKey,
+}: {
+  picker: Picker;
+  setPicker: (picker: Picker) => void;
+  emotionId: string | null;
+  genreId: string | null;
+  keyId: string | null;
+  suggestedKey: string | null;
+  onEmotion: (id: string) => void;
+  onGenre: (id: string) => void;
+  onKey: (id: string) => void;
+}) {
+  const rows: { id: Exclude<Picker, null>; label: string; value: string }[] = [
+    { id: "emotion", label: "Feeling", value: emotionId ? emotionById(emotionId).label : "Choose" },
+    { id: "genre", label: "Style", value: genreId ? genreById(genreId).label : "Choose" },
+    { id: "key", label: "Key", value: keyId ? pretty(keyById(keyId).name) : "Choose" },
+  ];
+
+  return (
+    <div>
+      <h2 className="text-balance text-3xl font-black tracking-tight">Pick three things.</h2>
+      <p className="mt-2 text-pretty text-sm leading-snug">Feeling, style, and key. The song stays blank until you do.</p>
+      <div className="mt-5 overflow-hidden rounded-card bg-card shadow-lift">
+        {rows.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            aria-expanded={picker === row.id}
+            onClick={() => setPicker(picker === row.id ? null : row.id)}
+            className="flex h-14 w-full items-center justify-between border-b border-line px-4 text-left last:border-b-0"
+          >
+            <span className="font-black tracking-tight">{row.label}</span>
+            <span className={row.value === "Choose" ? "font-semibold text-mute" : "font-black"}>{row.value}</span>
+          </button>
+        ))}
+      </div>
+
+      {picker === "emotion" ? (
+        <div className="mt-3 max-h-80 overflow-y-auto rounded-card bg-card shadow-lift">
+          {EMOTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onEmotion(item.id)}
+              className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left last:border-b-0"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-black">{item.label}</span>
+                <span className="block text-sm text-mute">{item.advice}</span>
+              </span>
+              {emotionId === item.id ? <Check className="h-5 w-5 shrink-0" aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {picker === "genre" ? (
+        <div className="mt-3 max-h-80 overflow-y-auto rounded-card bg-card shadow-lift">
+          {GENRES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onGenre(item.id)}
+              className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left last:border-b-0"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-black">{item.label}</span>
+                <span className="block text-sm text-mute">{item.blurb}</span>
+              </span>
+              {genreId === item.id ? <Check className="h-5 w-5 shrink-0" aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {picker === "key" ? (
+        <div className="mt-3 rounded-card bg-card shadow-lift">
+          <KeyGrid title="Major" ids={CIRCLE.map((item) => item.major)} selected={keyId ?? ""} onPick={onKey} />
+          <KeyGrid title="Minor" ids={CIRCLE.map((item) => item.minor)} selected={keyId ?? ""} onPick={onKey} />
+        </div>
+      ) : null}
+
+      {suggestedKey && keyId !== suggestedKey ? (
+        <button type="button" onClick={() => onKey(suggestedKey)} className="mt-3 text-left text-sm font-black">
+          This feeling usually sits in {pretty(keyById(suggestedKey).name)}
+        </button>
+      ) : null}
     </div>
   );
 }

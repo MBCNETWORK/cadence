@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #f2f2f7;
-  --color-card: #ffffff;
-  --color-ink: #1c1c1e;
-  --color-mute: #636366;
-  --color-line: #e5e5ea;
-  --color-fill: #e5e5ea;
-  --color-track: #d1d1d6;
-  --color-accent: #0055b3;
-  --color-paper: #ffffff;
-  --color-tint: #e8f1fb;
+  --color-canvas: #f5d000;
+  --color-card: #fffef6;
+  --color-ink: #161616;
+  --color-mute: #4a4638;
+  --color-line: #161616;
+  --color-fill: #fff3a3;
+  --color-track: #e0b400;
+  --color-accent: #161616;
+  --color-paper: #f5d000;
+  --color-tint: #fffef6;
   --radius-card: 1.25rem;
   --radius-control: 0.875rem;
-  --shadow-lift: 0 1px 2px rgb(28 28 30 / 0.06), 0 8px 24px rgb(28 28 30 / 0.04);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --shadow-lift: 0 1px 0 rgb(22 22 22 / 0.12), 0 10px 24px rgb(22 22 22 / 0.08);
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 @layer base {

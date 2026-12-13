@@ -49,7 +49,7 @@ export function WheelView({ keyId, onPick }: Props) {
             <g key={pair.major}>
               <path
                 d={ring(cx, cy, 104, 150, a0, a1)}
-                className={majorOn ? "fill-tint stroke-accent" : "fill-card stroke-line"}
+                className={majorOn ? "fill-ink stroke-ink" : "fill-card stroke-line"}
                 strokeWidth={1}
                 role="button"
                 tabIndex={0}
@@ -65,7 +65,7 @@ export function WheelView({ keyId, onPick }: Props) {
               />
               <path
                 d={ring(cx, cy, 54, 102, a0, a1)}
-                className={minorOn ? "fill-tint stroke-accent" : "fill-card stroke-line"}
+                className={minorOn ? "fill-ink stroke-ink" : "fill-card stroke-line"}
                 strokeWidth={1}
                 role="button"
                 tabIndex={0}
@@ -84,7 +84,7 @@ export function WheelView({ keyId, onPick }: Props) {
                 y={my}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className={`pointer-events-none text-xs font-semibold ${majorOn ? "fill-accent" : "fill-ink"}`}
+                className={`pointer-events-none text-xs font-black ${majorOn ? "fill-paper" : "fill-ink"}`}
               >
                 {pretty(major.short)}
               </text>
@@ -93,7 +93,7 @@ export function WheelView({ keyId, onPick }: Props) {
                 y={ny}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className={`pointer-events-none text-xs font-medium ${minorOn ? "fill-accent" : "fill-mute"}`}
+                className={`pointer-events-none text-xs font-semibold ${minorOn ? "fill-paper" : "fill-mute"}`}
               >
                 {pretty(minor.short)}
               </text>
