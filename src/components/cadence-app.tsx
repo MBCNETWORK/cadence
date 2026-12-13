@@ -219,7 +219,7 @@ function Word({
       onClick={onClick}
       aria-expanded={open}
       aria-label={label}
-      className={`rounded-md px-0.5 underline decoration-accent/40 underline-offset-4 ${open ? "bg-accent text-paper no-underline" : "text-accent"}`}
+      className={`mx-0.5 inline-flex min-h-11 items-center rounded-full px-3 align-middle text-lg font-semibold leading-none ${open ? "bg-accent text-paper" : "bg-tint text-accent"}`}
     >
       {children}
     </button>
@@ -273,10 +273,11 @@ function WriteView({
 }) {
   const emotion = emotionById(emotionId);
   const suggested = keyById(suggestedKey);
+  const [mapOpen, setMapOpen] = useState(false);
 
   return (
     <div>
-      <h2 className="text-2xl font-semibold leading-snug tracking-tight md:text-3xl">
+      <h2 className="text-balance text-2xl font-semibold leading-snug tracking-tight md:text-3xl">
         A{" "}
         <Word open={picker === "emotion"} onClick={() => setPicker(picker === "emotion" ? null : "emotion")} label="Choose a feeling">
           {emotionPhrase}
@@ -291,9 +292,20 @@ function WriteView({
         </Word>
         .
       </h2>
-      <p className="mt-2 text-sm leading-snug text-mute">
-        {pretty(song.keyName)} · {song.keyMood}
-      </p>
+      <p className="mt-3 text-pretty text-sm leading-snug text-mute">Tap a blue word. {song.keyMood}</p>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => onHear("all")}
+          className="h-12 rounded-control bg-accent text-sm font-semibold text-paper"
+        >
+          {hearing === "all" ? "Stop" : "Hear the form"}
+        </button>
+        <button type="button" onClick={onAnother} className="h-12 rounded-control bg-card text-sm font-semibold shadow-lift">
+          Another song
+        </button>
+      </div>
 
       {picker === "emotion" ? (
         <div className="mt-3 max-h-80 overflow-y-auto rounded-card border border-line bg-card">
@@ -346,21 +358,19 @@ function WriteView({
         </button>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">Scale</p>
-        <div className="scroll-x -mx-4 mt-2 px-4">
-          <div className="flex w-max gap-2 pb-1">
-            {SCALES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onScale(item.id)}
-                className={`h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${scaleId === item.id ? "bg-ink text-paper" : "border border-line bg-card text-ink"}`}
-              >
-                {item.short}
-              </button>
-            ))}
-          </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {SCALES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onScale(item.id)}
+              className={`h-11 rounded-full px-4 text-sm font-semibold ${scaleId === item.id ? "bg-ink text-paper" : "bg-card text-ink shadow-lift"}`}
+            >
+              {item.short}
+            </button>
+          ))}
         </div>
         {scaleId !== leadId ? (
           <button type="button" onClick={() => onScale(leadId)} className="mt-2 text-left text-sm font-semibold text-accent">
@@ -369,20 +379,7 @@ function WriteView({
         ) : null}
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onAnother} className="h-12 rounded-control bg-ink text-sm font-semibold text-paper">
-          Another song
-        </button>
-        <button
-          type="button"
-          onClick={() => onHear("all")}
-          className="h-12 rounded-control border border-line bg-card text-sm font-semibold"
-        >
-          {hearing === "all" ? "Stop" : "Hear the form"}
-        </button>
-      </div>
-
-      <section className="mt-6 rounded-card border border-line bg-card p-4">
+      <section className="mt-5 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">
           {song.variantName} · {formatClock(song.seconds)} · {song.bpm} bpm
         </p>
@@ -408,7 +405,7 @@ function WriteView({
         {song.sections.map((section, index) => (
           <article
             key={`${section.name}-${index}`}
-            className={`rounded-card border bg-card p-4 ${active === index ? "border-accent ring-2 ring-accent" : "border-line"}`}
+            className={`rounded-card bg-card p-4 shadow-lift ${active === index ? "ring-2 ring-accent" : ""}`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -436,9 +433,9 @@ function WriteView({
             {section.lift ? <p className="mt-3 text-sm font-medium text-accent">{section.lift}</p> : null}
             <div className={`mt-3 grid gap-2 ${section.chords.length === 2 ? "grid-cols-2" : "grid-cols-4"}`}>
               {section.chords.map((chord, chordIndex) => (
-                <div key={`${chord.roman}-${chordIndex}`} className="rounded-xl bg-fill px-1 py-2 text-center">
+                <div key={`${chord.roman}-${chordIndex}`} className="rounded-xl bg-fill px-1 py-3 text-center">
                   <p className="text-xs font-semibold text-mute">{pretty(chord.roman)}</p>
-                  <p className="text-base font-semibold">{pretty(chord.name)}</p>
+                  <p className="text-lg font-semibold tracking-tight">{pretty(chord.name)}</p>
                   {chord.bars > 1 ? <p className="text-xs text-mute">{chord.bars} bars</p> : null}
                 </div>
               ))}
@@ -451,7 +448,19 @@ function WriteView({
         ))}
       </div>
 
-      <section className="mt-6 rounded-card border border-line bg-card p-4">
+      <button
+        type="button"
+        onClick={() => setMapOpen((open) => !open)}
+        aria-expanded={mapOpen}
+        className="mt-3 flex h-12 w-full items-center justify-between rounded-card bg-card px-4 text-sm font-semibold shadow-lift"
+      >
+        How the notes feel
+        <span className="text-mute">{mapOpen ? "Hide" : "Show"}</span>
+      </button>
+
+      {mapOpen ? (
+        <>
+      <section className="mt-3 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">How this scale feels</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {song.notes.map((note) => {
@@ -488,7 +497,7 @@ function WriteView({
         </ul>
       </section>
 
-      <section className="mt-3 rounded-card border border-line bg-card p-4">
+      <section className="mt-3 rounded-card bg-card p-4 shadow-lift">
         <p className="text-xs font-semibold uppercase tracking-wide text-mute">Keys to solo in</p>
         <ul className="mt-1">
           {song.ideas.map((idea) => (
@@ -504,6 +513,8 @@ function WriteView({
         </ul>
         <p className="mt-3 text-sm leading-snug text-mute">Over the V, solo in {pretty(song.dominant)}, then come home.</p>
       </section>
+        </>
+      ) : null}
     </div>
   );
 }
